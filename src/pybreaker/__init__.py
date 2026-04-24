@@ -117,44 +117,44 @@ class CircuitBreaker:
     @property
     def fail_counter(self) -> int:
         """Return the current number of consecutive failures."""
-        return self._state_storage.counter
+        pass
 
     @property
     def success_counter(self) -> int:
         """Return the current number of consecutive successes in half-open state."""
-        return self._state_storage.success_counter
+        pass
 
     @property
     def fail_max(self) -> int:
         """Return the maximum number of failures tolerated before the circuit is opened."""
-        return self._fail_max
+        pass
 
     @fail_max.setter
     def fail_max(self, number: int) -> None:
         """Set the maximum `number` of failures tolerated before the circuit is opened."""
-        self._fail_max = number
+        pass
 
     @property
     def reset_timeout(self) -> float:
         """Once this circuit breaker is opened, it should remain opened until the
         timeout period, in seconds, elapses.
         """
-        return self._reset_timeout
+        pass
 
     @reset_timeout.setter
     def reset_timeout(self, timeout: float) -> None:
         """Set the `timeout` period, in seconds, this circuit breaker should be kept open."""
-        self._reset_timeout = timeout
+        pass
 
     @property
     def success_threshold(self) -> int:
         """Return the number of successful requests required before transitioning from half-open to closed state."""
-        return self._success_threshold
+        pass
 
     @success_threshold.setter
     def success_threshold(self, threshold: int) -> None:
         """Set the number of successful requests required before transitioning from half-open to closed state."""
-        self._success_threshold = threshold
+        pass
 
     def _create_new_state(
         self,
@@ -163,42 +163,24 @@ class CircuitBreaker:
         notify: bool = False,
     ) -> CBStateType:
         """Return state object from state string, i.e., 'closed' -> <CircuitClosedState>."""
-        state_map: dict[str, type[CBStateType]] = {
-            STATE_CLOSED: CircuitClosedState,
-            STATE_OPEN: CircuitOpenState,
-            STATE_HALF_OPEN: CircuitHalfOpenState,
-        }
-        try:
-            cls = state_map[new_state]
-            return cls(self, prev_state=prev_state, notify=notify)
-        except KeyError as e:
-            msg = "Unknown state {!r}, valid states: {}"
-            raise ValueError(msg.format(new_state, ", ".join(state_map))) from e
+        pass
 
     @property
     def state(self) -> CBStateType:
         """Update (if needed) and returns the cached state object."""
-        # Ensure cached state is up-to-date
-        if self.current_state != self._state.name:
-            # If cached state is out-of-date, that means that it was likely
-            # changed elsewhere (e.g. another process instance). We still send
-            # out a notification, informing others that this particular circuit
-            # breaker instance noticed the changed circuit.
-            self.state = self.current_state  # type: ignore[assignment]
-        return self._state
+        pass
 
     @state.setter
     def state(self, state_str: str) -> None:
         """Set cached state and notify listeners of newly cached state."""
-        with self._lock:
-            self._state = self._create_new_state(state_str, prev_state=self._state, notify=True)
+        pass
 
     @property
     def current_state(self) -> str:
         """Return a string that identifies the state of the circuit breaker as
         reported by the _state_storage. i.e., 'closed', 'open', 'half-open'.
         """
-        return self._state_storage.state
+        pass
 
     @property
     def excluded_exceptions(
@@ -207,48 +189,36 @@ class CircuitBreaker:
         """Return the list of excluded exceptions, e.g., exceptions that should
         not be considered system errors by this circuit breaker.
         """
-        return tuple(self._excluded_exceptions)
+        pass
 
     def add_excluded_exception(self, exception: type[ExceptionType]) -> None:
         """Add an exception to the list of excluded exceptions."""
-        with self._lock:
-            self._excluded_exceptions.append(exception)
+        pass
 
     def add_excluded_exceptions(self, *exceptions: type[ExceptionType]) -> None:
         """Add exceptions to the list of excluded exceptions."""
-        for exc in exceptions:
-            self.add_excluded_exception(exc)
+        pass
 
     def remove_excluded_exception(self, exception: type[ExceptionType]) -> None:
         """Remove an exception from the list of excluded exceptions."""
-        with self._lock:
-            self._excluded_exceptions.remove(exception)
+        pass
 
     def _inc_counter(self) -> None:
         """Increment the counter of failed calls."""
-        self._state_storage.increment_counter()
+        pass
 
     def is_system_error(self, exception: ExceptionType) -> bool:
         """Return whether the exception `exception` is considered a signal of
         system malfunction. Business exceptions should not cause this circuit
         breaker to open.
         """
-        exception_type = type(exception)
-        for exclusion in self._excluded_exceptions:
-            if type(exclusion) is type:
-                if issubclass(exception_type, exclusion):
-                    return False
-            elif callable(exclusion):
-                if exclusion(exception):
-                    return False
-        return True
+        pass
 
     def call(self, func: Callable[..., T], *args: Any, **kwargs: Any) -> T:
         """Call `func` with the given `args` and `kwargs` according to the rules
         implemented by the current state of this circuit breaker.
         """
-        with self._lock:
-            return self.state.call(func, *args, **kwargs)
+        pass
 
     @contextlib.contextmanager
     def calling(self) -> Any:
@@ -257,11 +227,7 @@ class CircuitBreaker:
         executed according to the rules implemented by the current state of this
         circuit breaker.
         """
-
-        def _wrapper() -> Generator:
-            yield
-
-        yield from self.call(_wrapper)
+        pass
 
     def call_async(self, func, *args, **kwargs):  # type: ignore[no-untyped-def]
         """Call async `func` with the given `args` and `kwargs` according to the rules
@@ -269,36 +235,22 @@ class CircuitBreaker:
 
         Return a closure to prevent import errors when using without tornado present
         """
-
-        @gen.coroutine
-        def wrapped():  # type: ignore[no-untyped-def]
-            with self._lock:
-                ret = yield self.state.call_async(func, *args, **kwargs)
-                raise gen.Return(ret)
-
-        return wrapped()
+        pass
 
     def open(self) -> bool:
         """Open the circuit, e.g., the following calls will immediately fail until timeout elapses."""
-        with self._lock:
-            self._state_storage.opened_at = datetime.now(UTC)
-            self.state = self._state_storage.state = STATE_OPEN  # type: ignore[assignment]
-
-            return self._throw_new_error_on_trip
+        pass
 
     def half_open(self) -> None:
         """Half-open the circuit, e.g. lets the following call pass through and
         opens the circuit if the call fails (or closes the circuit if the call
         succeeds).
         """
-        with self._lock:
-            self.state = self._state_storage.state = STATE_HALF_OPEN  # type: ignore[assignment]
+        pass
 
     def close(self) -> None:
         """Close the circuit, e.g. lets the following calls execute as usual."""
-        with self._lock:
-            self._state_storage.reset_success_counter()  # Reset success counter when closing
-            self.state = self._state_storage.state = STATE_CLOSED  # type: ignore[assignment]
+        pass
 
     def __call__(self, *call_args: Any, **call_kwargs: bool) -> Callable:
         """Return a wrapper that calls the function `func` according to the rules
@@ -315,12 +267,7 @@ class CircuitBreaker:
 
         def _outer_wrapper(func):  # type: ignore[no-untyped-def]
             @wraps(func)
-            def _inner_wrapper(*args, **kwargs):  # type: ignore[no-untyped-def]
-                if call_async:
-                    return self.call_async(func, *args, **kwargs)
-                return self.call(func, *args, **kwargs)
-
-            return _inner_wrapper
+            pass
 
         if call_args:
             return _outer_wrapper(*call_args)
@@ -329,32 +276,29 @@ class CircuitBreaker:
     @property
     def listeners(self) -> tuple[CBListenerType, ...]:
         """Return the registered listeners as a tuple."""
-        return tuple(self._listeners)  # type: ignore[arg-type]
+        pass
 
     def add_listener(self, listener: CBListenerType) -> None:
         """Register a listener for this circuit breaker."""
-        with self._lock:
-            self._listeners.append(listener)  # type: ignore[arg-type]
+        pass
 
     def add_listeners(self, *listeners: CBListenerType) -> None:
         """Register listeners for this circuit breaker."""
-        for listener in listeners:
-            self.add_listener(listener)
+        pass
 
     def remove_listener(self, listener: CBListenerType) -> None:
         """Unregister a listener of this circuit breaker."""
-        with self._lock:
-            self._listeners.remove(listener)  # type: ignore[arg-type]
+        pass
 
     @property
     def name(self) -> str | None:
         """Return the name of this circuit breaker. Useful for logging."""
-        return self._name
+        pass
 
     @name.setter
     def name(self, name: str) -> None:
         """Set the name of this circuit breaker."""
-        self._name = name
+        pass
 
 
 class CircuitBreakerStorage:
@@ -370,7 +314,7 @@ class CircuitBreakerStorage:
     @property
     def name(self) -> str:
         """Return a human friendly name that identifies this state."""
-        return self._name
+        pass
 
     @property
     @abstractmethod
@@ -427,48 +371,48 @@ class CircuitMemoryStorage(CircuitBreakerStorage):
     @property
     def state(self) -> str:
         """Return the current circuit breaker state."""
-        return self._state
+        pass
 
     @state.setter
     def state(self, state: str) -> None:
         """Set the current circuit breaker state to `state`."""
-        self._state = state
+        pass
 
     def increment_counter(self) -> None:
         """Increase the failure counter by one."""
-        self._fail_counter += 1
+        pass
 
     def reset_counter(self) -> None:
         """Set the failure counter to zero."""
-        self._fail_counter = 0
+        pass
 
     def increment_success_counter(self) -> None:
         """Increase the success counter by one."""
-        self._success_counter += 1
+        pass
 
     def reset_success_counter(self) -> None:
         """Set the success counter to zero."""
-        self._success_counter = 0
+        pass
 
     @property
     def counter(self) -> int:
         """Return the current value of the failure counter."""
-        return self._fail_counter
+        pass
 
     @property
     def success_counter(self) -> int:
         """Return the current value of the success counter."""
-        return self._success_counter
+        pass
 
     @property
     def opened_at(self) -> datetime | None:
         """Return the most recent value of when the circuit was opened."""
-        return self._opened_at
+        pass
 
     @opened_at.setter
     def opened_at(self, datetime: datetime) -> None:
         """Set the most recent value of when the circuit was opened to `datetime`."""
-        self._opened_at = datetime
+        pass
 
 
 class CircuitRedisStorage(CircuitBreakerStorage):
@@ -507,9 +451,7 @@ class CircuitRedisStorage(CircuitBreakerStorage):
         self._initialize_redis_state(self._initial_state)
 
     def _initialize_redis_state(self, state: str) -> None:
-        self._redis.setnx(self._namespace("fail_counter"), 0)
-        self._redis.setnx(self._namespace("success_counter"), 0)
-        self._redis.setnx(self._namespace("state"), state)
+        pass
 
     @property
     def state(self) -> str:
@@ -518,92 +460,43 @@ class CircuitRedisStorage(CircuitBreakerStorage):
         If the circuit breaker state on Redis is missing, re-initialize it
         with the fallback circuit state and reset the fail counter.
         """
-        try:
-            state_bytes: bytes | None = self._redis.get(self._namespace("state"))
-        except RedisError:
-            self.logger.exception("RedisError: falling back to default circuit state")
-            return self._fallback_circuit_state
-
-        state = self._fallback_circuit_state
-        if state_bytes is not None:
-            state = state_bytes.decode("utf-8")
-        else:
-            # state retrieved from redis was missing, so we re-initialize
-            # the circuit breaker state on redis
-            self._initialize_redis_state(self._fallback_circuit_state)
-
-        return state
+        pass
 
     @state.setter
     def state(self, state: str) -> None:
         """Set the current circuit breaker state to `state`."""
-        try:
-            self._redis.set(self._namespace("state"), str(state))
-        except RedisError:
-            self.logger.exception("RedisError")
+        pass
 
     def increment_counter(self) -> None:
         """Increase the failure counter by one."""
-        try:
-            self._redis.incr(self._namespace("fail_counter"))
-        except RedisError:
-            self.logger.exception("RedisError")
+        pass
 
     def reset_counter(self) -> None:
         """Set the failure counter to zero."""
-        try:
-            self._redis.set(self._namespace("fail_counter"), 0)
-        except RedisError:
-            self.logger.exception("RedisError")
+        pass
 
     def increment_success_counter(self) -> None:
         """Increase the success counter by one."""
-        try:
-            self._redis.incr(self._namespace("success_counter"))
-        except RedisError:
-            self.logger.exception("RedisError")
+        pass
 
     def reset_success_counter(self) -> None:
         """Set the success counter to zero."""
-        try:
-            self._redis.set(self._namespace("success_counter"), 0)
-        except RedisError:
-            self.logger.exception("RedisError")
+        pass
 
     @property
     def counter(self) -> int:
         """Return the current value of the failure counter."""
-        try:
-            value = self._redis.get(self._namespace("fail_counter"))
-            if value:
-                return int(value)
-            return 0
-        except RedisError:
-            self.logger.exception("RedisError: Assuming no errors")
-            return 0
+        pass
 
     @property
     def success_counter(self) -> int:
         """Return the current value of the success counter."""
-        try:
-            value = self._redis.get(self._namespace("success_counter"))
-            if value:
-                return int(value)
-            return 0
-        except RedisError:
-            self.logger.exception("RedisError: Assuming no successes")
-            return 0
+        pass
 
     @property
     def opened_at(self) -> datetime | None:
         """Returns a datetime object of the most recent value of when the circuit was opened."""
-        try:
-            timestamp = self._redis.get(self._namespace("opened_at"))
-            if timestamp:
-                return datetime(*time.gmtime(int(timestamp))[:6], tzinfo=UTC)
-        except RedisError:
-            self.logger.exception("RedisError")
-        return None
+        pass
 
     @opened_at.setter
     def opened_at(self, now: datetime) -> None:
@@ -612,36 +505,10 @@ class CircuitRedisStorage(CircuitBreakerStorage):
         To avoid timezone issues between different systems, the passed in
         datetime should be in UTC.
         """
-        try:
-            key = self._namespace("opened_at")
-
-            if self._cluster_mode:
-                current_value = self._redis.get(key)
-                next_value = int(calendar.timegm(now.timetuple()))
-
-                if not current_value or next_value > int(current_value):
-                    self._redis.set(key, next_value)
-
-            else:
-
-                def set_if_greater(pipe: Pipeline[bytes]) -> None:
-                    current_value = cast(bytes, pipe.get(key))
-                    next_value = int(calendar.timegm(now.timetuple()))
-                    pipe.multi()
-                    if not current_value or next_value > int(current_value):
-                        pipe.set(key, next_value)
-
-                self._redis.transaction(set_if_greater, key)
-
-        except RedisError:
-            self.logger.exception("RedisError")
+        pass
 
     def _namespace(self, key: str) -> str:
-        name_parts = [self.BASE_NAMESPACE, key]
-        if self._namespace_name:
-            name_parts.insert(0, self._namespace_name)
-
-        return ":".join(name_parts)
+        pass
 
 
 class CircuitBreakerListener:
@@ -676,7 +543,7 @@ class CircuitBreakerState:
     @property
     def name(self) -> str:
         """Return a human friendly name that identifies this state."""
-        return self._name
+        pass
 
     @overload
     def _handle_error(self, exc: BaseException, reraise: Literal[True] = ...) -> NoReturn:
@@ -688,44 +555,17 @@ class CircuitBreakerState:
 
     def _handle_error(self, exc: BaseException, reraise: bool = True) -> None:
         """Handle a failed call to the guarded operation."""
-        if self._breaker.is_system_error(exc):
-            self._breaker._inc_counter()
-            for listener in self._breaker.listeners:
-                listener.failure(self._breaker, exc)
-            self.on_failure(exc)
-        else:
-            self._handle_success()
-
-        if reraise:
-            raise exc
+        pass
 
     def _handle_success(self) -> None:
         """Handle a successful call to the guarded operation."""
-        self._breaker._state_storage.reset_counter()
-        self.on_success()
-        for listener in self._breaker.listeners:
-            listener.success(self._breaker)
+        pass
 
     def call(self, func: Callable[..., T], *args: Any, **kwargs: Any) -> T:
         """Calls `func` with the given `args` and `kwargs`, and updates the
         circuit breaker state according to the result.
         """
-        ret = None
-
-        self.before_call(func, *args, **kwargs)
-        for listener in self._breaker.listeners:
-            listener.before_call(self._breaker, func, *args, **kwargs)
-
-        try:
-            ret = func(*args, **kwargs)
-            if isinstance(ret, types.GeneratorType):
-                return self.generator_call(ret)
-
-        except BaseException as e:
-            self._handle_error(e)
-        else:
-            self._handle_success()
-        return ret
+        pass
 
     def call_async(self, func, *args: Any, **kwargs: Any):  # type: ignore[no-untyped-def]
         """Call async `func` with the given `args` and `kwargs`, and updates the
@@ -733,39 +573,10 @@ class CircuitBreakerState:
 
         Return a closure to prevent import errors when using without tornado present
         """
-
-        @gen.coroutine
-        def wrapped():  # type: ignore[no-untyped-def]
-            ret = None
-
-            self.before_call(func, *args, **kwargs)
-            for listener in self._breaker.listeners:
-                listener.before_call(self._breaker, func, *args, **kwargs)
-
-            try:
-                ret = yield func(*args, **kwargs)
-                if isinstance(ret, types.GeneratorType):
-                    raise gen.Return(self.generator_call(ret))
-
-            except BaseException as e:
-                self._handle_error(e)
-            else:
-                self._handle_success()
-            raise gen.Return(ret)
-
-        return wrapped()
+        pass
 
     def generator_call(self, wrapped_generator):  # type: ignore[no-untyped-def]
-        try:
-            value = yield next(wrapped_generator)
-            while True:
-                value = yield wrapped_generator.send(value)
-        except StopIteration:
-            self._handle_success()
-            return
-        except BaseException as e:
-            self._handle_error(e, reraise=False)
-            wrapped_generator.throw(e)
+        pass
 
     def before_call(self, func: Callable[..., Any], *args: Any, **kwargs: Any) -> None:
         """Override this method to be notified before a call to the guarded operation is attempted."""
@@ -806,13 +617,7 @@ class CircuitClosedState(CircuitBreakerState):
 
     def on_failure(self, exc: BaseException) -> None:
         """Move the circuit breaker to the "open" state once the failures threshold is reached."""
-        if self._breaker._state_storage.counter >= self._breaker.fail_max:
-            throw_new_error = self._breaker.open()
-
-            if throw_new_error:
-                error_msg = "Failures threshold reached, circuit breaker opened"
-                raise CircuitBreakerError(error_msg).with_traceback(sys.exc_info()[2])
-            raise exc
+        pass
 
 
 class CircuitOpenState(CircuitBreakerState):
@@ -843,19 +648,13 @@ class CircuitOpenState(CircuitBreakerState):
         state; otherwise, raises ``CircuitBreakerError`` without any attempt
         to execute the real operation.
         """
-        timeout = timedelta(seconds=self._breaker.reset_timeout)
-        opened_at = self._breaker._state_storage.opened_at
-        if opened_at and datetime.now(UTC) < opened_at + timeout:
-            error_msg = "Timeout not elapsed yet, circuit breaker still open"
-            raise CircuitBreakerError(error_msg)
-        self._breaker.half_open()
-        return self._breaker.call(func, *args, **kwargs)
+        pass
 
     def call(self, func: Callable[..., T], *args: Any, **kwargs: Any) -> T:
         """Delegate the call to before_call, if the time out is not elapsed it will throw an exception, otherwise we get
         the results from the call performed after the state is switch to half-open.
         """
-        return self.before_call(func, *args, **kwargs)
+        pass
 
 
 class CircuitHalfOpenState(CircuitBreakerState):
@@ -882,19 +681,11 @@ class CircuitHalfOpenState(CircuitBreakerState):
 
     def on_failure(self, exc: BaseException) -> NoReturn:
         """Opens the circuit breaker."""
-        throw_new_error = self._breaker.open()
-
-        if throw_new_error:
-            error_msg = "Trial call failed, circuit breaker opened"
-            raise CircuitBreakerError(error_msg).with_traceback(sys.exc_info()[2])
-        raise exc
+        pass
 
     def on_success(self) -> None:
         """Increment success counter and close the circuit breaker if threshold is reached."""
-        self._breaker._state_storage.increment_success_counter()
-
-        if self._breaker._state_storage.success_counter >= self._breaker.success_threshold:
-            self._breaker.close()
+        pass
 
 
 class CircuitBreakerError(Exception):
